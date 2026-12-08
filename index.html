@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TugaSender</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #0e1621; color: #fff; height: 100vh; }
+button { cursor: pointer; font-family: inherit; }
+input, textarea { font-family: inherit; }
+.hidden { display: none !important; }
+#app { max-width: 480px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; background: #0e1621; position: relative; }
+/* Cabeçalho estilo Telegram */
+header { background: #0088cc; background: linear-gradient(135deg, #0088cc, #00a884); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+header h1 { font-size: 20px; flex: 1; }
+header .iconbtn { background: rgba(255,255,255,.2); border: 0; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 18px; }
+.backbtn { background: rgba(255,255,255,.2); border: 0; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; }
+/* Abas */
+.tabs { display: flex; background: #17212b; }
+.tabs button { flex: 1; background: none; border: 0; color: #7f91a4; padding: 12px 0; font-size: 14px; border-bottom: 3px solid transparent; }
+.tabs button.active { color: #fff; border-bottom-color: #00a884; font-weight: 700; }
+/* Listas */
+.list { flex: 1; overflow-y: auto; background: #0e1621; }
+.item { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #17212b; align-items: center; cursor: pointer; }
+.item:hover { background: #17212b; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: #0088cc; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.item .body { flex: 1; min-width: 0; }
+.item .row { display: flex; justify-content: space-between; gap: 8px; }
+.item .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .time { font-size: 12px; color: #7f91a4; flex-shrink: 0; }
+.item .prev { font-size: 14px; color: #7f91a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { background: #00a884; color: #fff; border-radius: 12px; min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.empty { padding: 40px 20px; text-align: center; color: #7f91a4; line-height: 1.5; }
+.fab { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #00a884; color: #fff; font-size: 26px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+/* Chat — fundo areia estilo WhatsApp */
+#chatView { flex: 1; display: flex; flex-direction: column; background: #efe7dd; color: #111; }
+#chatView header { background: #008069; }
+.chatbody { flex: 1; overflow-y: auto; padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+.bubble { max-width: 80%; padding: 8px 10px; border-radius: 12px; background: #fff; align-self: flex-start; box-shadow: 0 1px 1px rgba(0,0,0,.15); }
+.bubble.mine { background: #d9fdd3; align-self: flex-end; }
+.bubble .sender { font-size: 12px; font-weight: 700; color: #0088cc; margin-bottom: 2px; }
+.bubble .meta { float: right; font-size: 11px; color: #667781; margin: 6px 0 0 8px; }
+.sendbar { display: flex; gap: 8px; padding: 8px; background: #f0f2f5; }
+.sendbar input { flex: 1; border: 0; border-radius: 22px; padding: 10px 14px; font-size: 15px; outline: none; }
+.sendbar button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #00a884; color: #fff; font-size: 18px; }
+/* Telas de formulário */
+.screen { flex: 1; overflow-y: auto; padding: 24px 20px; }
+.screen h2 { margin-bottom: 8px; }
+.screen p { color: #7f91a4; margin-bottom: 18px; line-height: 1.5; }
+.screen input, .screen textarea { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #2b3a4a; background: #17212b; color: #fff; font-size: 15px; }
+.screen button.primary { width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #00a884; color: #fff; font-size: 16px; font-weight: 700; }
+.screen button.link { background: none; border: 0; color: #4da3ff; width: 100%; padding: 12px; font-size: 15px; }
+.error { color: #ff8a80; margin-bottom: 12px; min-height: 18px; }
+/* Perfil: banner atrás da foto */
+.profile-banner { height: 150px; background: linear-gradient(135deg, #0088cc, #00a884, #7b1fa2); background-size: cover; background-position: center; position: relative; }
+.profile-head { padding: 0 20px 16px; margin-top: -45px; position: relative; }
+.profile-head .avatar { width: 90px; height: 90px; font-size: 36px; border: 4px solid #0e1621; }
+.profile-head h2 { margin-top: 8px; }
+.profile-head .user { color: #7f91a4; }
+.profile-head .bio { color: #cfd8e3; margin-top: 6px; line-height: 1.4; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid #17212b; cursor: pointer; }
+.settings-row span:last-child { color: #7f91a4; }
+.section-title { padding: 18px 14px 8px; color: #00a884; font-size: 13px; font-weight: 700; text-transform: uppercase; }
+.note { font-size: 13px; color: #7f91a4; padding: 12px 14px; line-height: 1.5; }
+/* Ligações */
+.callbtn { background: rgba(255,255,255,.2); border: 0; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 18px; }
+#callView { flex: 1; display: flex; flex-direction: column; background: #111; color: #fff; position: relative; }
+#remoteVideo { flex: 1; width: 100%; object-fit: cover; background: #000; }
+#localVideo { position: absolute; right: 14px; top: 70px; width: 110px; height: 150px; border-radius: 12px; object-fit: cover; border: 2px solid #fff; background: #000; }
+.callinfo { text-align: center; padding: 14px; }
+.callinfo .avatar { margin: 0 auto 8px; width: 72px; height: 72px; font-size: 30px; }
+.callinfo h2 { font-size: 20px; }
+.callinfo .sub { color: #9fb3c8; margin-top: 4px; }
+.callcontrols { display: flex; justify-content: center; gap: 14px; padding: 18px 10px 26px; }
+.callcontrols button { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #2b3a4a; color: #fff; font-size: 22px; }
+.callcontrols button.off { background: #555; }
+.callcontrols button.end { background: #e53935; }
+.callcontrols button.accept { background: #00a884; }
+#incomingCall { position: absolute; inset: 0; background: rgba(14,22,33,.97); z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
+#incomingCall .avatar { width: 96px; height: 96px; font-size: 40px; }
+.missed { color: #ff8a80; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Autenticação -->
+  <div id="authView" class="screen hidden">
+    <h2>TugaSender</h2>
+    <p>Mensagens estilo Telegram com WhatsApp, no seu próprio servidor. Crie sua conta ou entre com seu @usuário e PIN.</p>
+    <div class="error" id="authError"></div>
+    <input id="authName" placeholder="Seu nome">
+    <input id="authUser" placeholder="@usuário (ex.: pablo)">
+    <input id="authPin" type="password" inputmode="numeric" placeholder="PIN (4 a 8 números)">
+    <button class="primary" onclick="register()">Criar minha conta</button>
+    <button class="link" onclick="login()">Já tenho conta — Entrar</button>
+  </div>
+
+  <!-- Principal -->
+  <div id="mainView" style="display:flex;flex-direction:column;flex:1;" class="hidden">
+    <header>
+      <button class="backbtn hidden" id="backBtn" onclick="goBack()">‹</button>
+      <h1 id="headerTitle">TugaSender</h1>
+      <button class="iconbtn" onclick="showScreen('settings')" title="Configurações">⚙️</button>
+    </header>
+    <div class="tabs" id="tabs">
+      <button class="active" data-tab="chats" onclick="setTab('chats')">Conversas</button>
+      <button data-tab="status" onclick="setTab('status')">Status</button>
+      <button data-tab="calls" onclick="setTab('calls')">Ligações</button>
+    </div>
+    <div class="list" id="chatList"></div>
+    <div class="list hidden" id="statusList"></div>
+    <div class="list hidden" id="callsList"></div>
+    <button class="fab" id="fab" onclick="newChat()">✎</button>
+  </div>
+
+  <!-- Nova conversa / grupo -->
+  <div id="newView" class="screen hidden">
+    <h2>Nova conversa</h2>
+    <p>Busque uma pessoa pelo @usuário ou crie um grupo.</p>
+    <input id="searchUser" placeholder="Buscar por nome ou @usuário" oninput="searchUsers()">
+    <div id="userResults"></div>
+    <div class="section-title">Criar grupo</div>
+    <input id="groupName" placeholder="Nome do grupo">
+    <input id="groupMembers" placeholder="@ de quem participa, separados por vírgula">
+    <button class="primary" onclick="createGroup()">Criar grupo</button>
+  </div>
+
+  <!-- Chat -->
+  <div id="chatView" class="hidden">
+    <header>
+      <button class="backbtn" onclick="goBack()">‹</button>
+      <h1 id="chatTitle" style="font-size:17px;">Conversa</h1>
+      <button class="callbtn" id="voiceCallBtn" onclick="startCall('voice')" title="Ligação de voz">📞</button>
+      <button class="callbtn" id="videoCallBtn" onclick="startCall('video')" title="Chamada de vídeo">📹</button>
+    </header>
+    <div class="chatbody" id="chatBody"></div>
+    <div class="sendbar">
+      <input id="msgInput" placeholder="Mensagem" onkeydown="if(event.key==='Enter')sendMessage()">
+      <button onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- Configurações estilo Telegram -->
+  <div id="settingsView" class="hidden" style="flex:1;display:flex;flex-direction:column;overflow-y:auto;">
+    <div class="profile-banner" id="profileBanner"></div>
+    <div class="profile-head">
+      <div class="avatar" id="profileAvatar">?</div>
+      <h2 id="profileName">—</h2>
+      <div class="user" id="profileUser">@—</div>
+      <div class="bio" id="profileBio"></div>
+    </div>
+    <div class="section-title">Perfil</div>
+    <div class="settings-row" onclick="changePhoto()"><span>Trocar foto do perfil</span><span>›</span></div>
+    <div class="settings-row" onclick="changeBanner()"><span>Trocar banner do perfil</span><span>›</span></div>
+    <div class="settings-row" onclick="editName()"><span>Editar nome e bio</span><span>›</span></div>
+    <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="photoChosen(event)">
+    <input type="file" id="bannerInput" accept="image/*" class="hidden" onchange="bannerChosen(event)">
+    <div class="section-title">Configurações</div>
+    <div class="settings-row" onclick="toggleSetting(this,'Notificações')"><span>Notificações</span><span>Ativadas ✓</span></div>
+    <div class="settings-row" onclick="toggleSetting(this,'Sons')"><span>Sons</span><span>Ativados ✓</span></div>
+    <div class="settings-row" onclick="toggleSetting(this,'Modo escuro')"><span>Modo escuro</span><span>Ativado ✓</span></div>
+    <div class="settings-row" onclick="toggleSetting(this,'Salvar mídia')"><span>Salvar mídia na galeria</span><span>Ativado ✓</span></div>
+    <div class="settings-row" onclick="toggleSetting(this,'Confirmação de leitura')"><span>Confirmação de leitura</span><span>Ativada ✓</span></div>
+    <div class="section-title">Conta</div>
+    <div class="settings-row" onclick="logout()"><span style="color:#ff8a80;">Sair da conta</span><span>›</span></div>
+    <p class="note">TugaSender — servidor próprio. Suas conversas ficam guardadas no servidor onde o app está hospedado, e não na conta do Muse.</p>
+  </div>
+</div>
+
+  <!-- Ligação em andamento -->
+  <div id="callView" class="hidden">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <div class="callinfo">
+      <div class="avatar" id="callAvatar">?</div>
+      <h2 id="callName">—</h2>
+      <div class="sub" id="callStatus">Chamando…</div>
+      <div class="sub" id="callTimer">00:00</div>
+    </div>
+    <div class="callcontrols">
+      <button id="muteBtn" onclick="toggleMute()" title="Microfone">🎙️</button>
+      <button id="camBtn" onclick="toggleCamera()" title="Câmera">📷</button>
+      <button id="speakerBtn" onclick="toggleSpeaker()" title="Alto-falante">🔊</button>
+      <button class="end" onclick="endCall()" title="Encerrar">📵</button>
+    </div>
+  </div>
+
+  <!-- Ligação recebida -->
+  <div id="incomingCall" class="hidden">
+    <div class="avatar" id="incomingAvatar">?</div>
+    <h2 id="incomingName">—</h2>
+    <div class="sub" id="incomingKind">Chamada de voz</div>
+    <div class="callcontrols">
+      <button class="end" onclick="declineCall()" title="Recusar">📵</button>
+      <button class="accept" onclick="acceptCall()" title="Atender">📞</button>
+    </div>
+  </div>
+
+<script>
+let me = null, token = localStorage.getItem('tuga_token') || '';
+// WebRTC: STUN público do Google. Para redes com NAT restrito, preencha
+// TURN_URL / TURN_USER / TURN_PASS com um TURN gratuito (ex.: Metered —
+// veja o README). Sem TURN, a maioria das ligações funciona; algumas
+// redes de empresa/4G restrito podem falhar.
+const TURN_CONFIG = { urls: '', username: '', credential: '' };
+function iceServers() {
+  const s = [{ urls: 'stun:stun.l.google.com:19302' }];
+  if (TURN_CONFIG.urls) s.push({ urls: TURN_CONFIG.urls, username: TURN_CONFIG.username, credential: TURN_CONFIG.credential });
+  return s;
+}
+let pc = null, localStream = null, callTimerInt = null, callStartTs = null, callStartEpoch = null;
+let activeCall = null; // {callId, kind, other, conversationId, direction}
+let pendingOffer = null; // {callId, from, conversationId, kind, offer}
+let ringInt = null;
+let callHistory = [];
+let conversations = [], currentChat = null, currentTab = 'chats', usersCache = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const avatarHtml = u => u && u.photo ? `<img src="${esc(u.photo)}">` : esc((u && u.name ? u.name[0] : '?').toUpperCase());
+const timeFmt = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-token': token, ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erro no servidor.');
+  return data;
+}
+function show(id) { ['authView','mainView','newView','chatView','settingsView'].forEach(v => $(v).classList.add('hidden')); $(id).classList.remove('hidden'); if (id === 'mainView') $(id).style.display = 'flex'; }
+function showScreen(name) {
+  if (name === 'settings') { renderProfile(); show('settingsView'); $('backBtn').classList.remove('hidden'); $('headerTitle').textContent = 'Configurações'; }
+  else { show('mainView'); $('backBtn').classList.add('hidden'); $('headerTitle').textContent = 'TugaSender'; }
+}
+function goBack() { currentChat = null; show('mainView'); $('backBtn').classList.add('hidden'); $('headerTitle').textContent = 'TugaSender'; loadChats(); }
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $('chatList').classList.toggle('hidden', tab !== 'chats');
+  $('statusList').classList.toggle('hidden', tab !== 'status');
+  $('callsList').classList.toggle('hidden', tab !== 'calls');
+  $('fab').style.display = tab === 'chats' ? '' : 'none';
+  if (tab === 'status') $('statusList').innerHTML = '<div class="empty">Nenhum status ainda.<br>Toque em ✎ para publicar um status (em breve).</div>';
+  if (tab === 'calls') loadCalls();
+}
+async function register() {
+  const name = $('authName').value.trim(), username = $('authUser').value.trim(), pin = $('authPin').value.trim();
+  try { const d = await api('/api/register', { method: 'POST', body: JSON.stringify({ name, username, pin }) }); token = d.token; localStorage.setItem('tuga_token', token); me = d.user; enter(); }
+  catch (e) { $('authError').textContent = e.message; }
+}
+async function login() {
+  const username = $('authUser').value.trim(), pin = $('authPin').value.trim();
+  try { const d = await api('/api/login', { method: 'POST', body: JSON.stringify({ username, pin }) }); token = d.token; localStorage.setItem('tuga_token', token); me = d.user; enter(); }
+  catch (e) { $('authError').textContent = e.message; }
+}
+function logout() { token = ''; localStorage.removeItem('tuga_token'); me = null; show('authView'); }
+async function enter() { show('mainView'); setTab('chats'); await loadChats(); connectWS(); }
+async function loadChats() {
+  try {
+    conversations = await api('/api/conversations');
+    $('chatList').innerHTML = conversations.length ? conversations.map(c => `
+      <div class="item" onclick="openChat('${c.id}')">
+        <div class="avatar">${c.photo ? `<img src="${esc(c.photo)}">` : esc((c.title || '?')[0].toUpperCase())}</div>
+        <div class="body"><div class="row"><span class="name">${esc(c.title)}${c.type === 'group' ? ' 👥' : ''}</span><span class="time">${c.lastMessage ? timeFmt(c.lastMessage.createdAt) : ''}</span></div>
+        <div class="row"><span class="prev">${c.lastMessage ? esc(c.lastMessage.text) : 'Sem mensagens ainda'}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>
+      </div>`).join('') : '<div class="empty">Nenhuma conversa ainda.<br>Toque em ✎ para começar uma conversa ou criar um grupo.</div>';
+  } catch (e) { /* sessão expirada */ show('authView'); }
+}
+async function openChat(id) {
+  currentChat = conversations.find(c => c.id === id);
+  $('chatTitle').textContent = currentChat.title;
+  const isDirect = currentChat.type === 'direct';
+  $('voiceCallBtn').style.display = isDirect ? '' : 'none';
+  $('videoCallBtn').style.display = isDirect ? '' : 'none';
+  show('chatView');
+  const msgs = await api('/api/messages?conversationId=' + id);
+  renderMessages(msgs);
+  api('/api/read', { method: 'POST', body: JSON.stringify({ conversationId: id }) }).catch(() => {});
+}
+function renderMessages(msgs) {
+  $('chatBody').innerHTML = msgs.map(m => {
+    const mine = m.senderId === me.id;
+    const sender = mine ? '' : `<div class="sender">${esc(senderName(m.senderId))}</div>`;
+    if (m.system) return `<div style="text-align:center;margin:8px 0;"><span style="background:#d7ccc8;color:#5d4037;font-size:12px;padding:5px 12px;border-radius:12px;">📞 ${esc(m.text)} · ${timeFmt(m.createdAt)}</span></div>`;
+    const ticks = mine ? (m.readBy && m.readBy.length > 1 ? ' ✓✓' : ' ✓') : '';
+    return `<div class="bubble${mine ? ' mine' : ''}">${sender}${esc(m.text)}<span class="meta">${timeFmt(m.createdAt)}${ticks}</span></div>`;
+  }).join('');
+  $('chatBody').scrollTop = $('chatBody').scrollHeight;
+}
+function senderName(id) { const u = usersCache.find(x => x.id === id); return u ? u.name : 'Pessoa'; }
+async function sendMessage() {
+  const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
+  $('msgInput').value = '';
+  await api('/api/messages', { method: 'POST', body: JSON.stringify({ conversationId: currentChat.id, text }) });
+  const msgs = await api('/api/messages?conversationId=' + currentChat.id); renderMessages(msgs);
+}
+function newChat() { show('newView'); $('backBtn').classList.remove('hidden'); searchUsers(); }
+async function searchUsers() {
+  const q = $('searchUser').value || '';
+  usersCache = await api('/api/users?q=' + encodeURIComponent(q));
+  $('userResults').innerHTML = usersCache.map(u => `
+    <div class="item" onclick="startDirect('${esc(u.username)}')">
+      <div class="avatar">${avatarHtml(u)}</div>
+      <div class="body"><div class="name">${esc(u.name)}</div><div class="prev">@${esc(u.username)}</div></div>
+    </div>`).join('') || '<div class="empty">Ninguém encontrado com esse @.</div>';
+}
+async function startDirect(username) {
+  const d = await api('/api/conversations', { method: 'POST', body: JSON.stringify({ type: 'direct', participantUsernames: [username] }) });
+  await loadChats(); openChat(d.conversation.id);
+}
+async function createGroup() {
+  const name = $('groupName').value.trim();
+  const members = $('groupMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+  try { const d = await api('/api/conversations', { method: 'POST', body: JSON.stringify({ type: 'group', name, participantUsernames: members }) }); await loadChats(); openChat(d.conversation.id); }
+  catch (e) { alert(e.message); }
+}
+// Perfil
+function renderProfile() {
+  if (!me) return;
+  $('profileName').textContent = me.name; $('profileUser').textContent = '@' + me.username; $('profileBio').textContent = me.bio || 'Sem bio ainda.';
+  $('profileAvatar').innerHTML = avatarHtml(me);
+  $('profileBanner').style.backgroundImage = me.banner ? `url(${me.banner})` : '';
+}
+function changePhoto() { $('photoInput').click(); }
+function changeBanner() { $('bannerInput').click(); }
+function fileToData(file, cb) { const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file); }
+async function photoChosen(e) { const f = e.target.files[0]; if (!f) return; fileToData(f, async d => { const r = await api('/api/profile', { method: 'POST', body: JSON.stringify({ photo: d }) }); me = r.user; renderProfile(); }); }
+async function bannerChosen(e) { const f = e.target.files[0]; if (!f) return; fileToData(f, async d => { const r = await api('/api/profile', { method: 'POST', body: JSON.stringify({ banner: d }) }); me = r.user; renderProfile(); }); }
+async function editName() {
+  const name = prompt('Seu nome:', me.name); if (name === null) return;
+  const bio = prompt('Sua bio:', me.bio || ''); if (bio === null) return;
+  const r = await api('/api/profile', { method: 'POST', body: JSON.stringify({ name, bio }) }); me = r.user; renderProfile();
+}
+function toggleSetting(row, label) { const v = row.querySelector('span:last-child'); const on = v.textContent.includes('Ativad'); v.textContent = on ? 'Desativado' : 'Ativado ✓'; }
+
+// --- Voz e vídeo (WebRTC) ---
+function otherUserOf(chat) {
+  if (!chat || chat.type !== 'direct') return null;
+  const otherId = chat.members.find(id => id !== me.id);
+  return usersCache.find(u => u.id === otherId) || { id: otherId, name: chat.title, username: '' };
+}
+async function ensureUsersCache() {
+  if (!usersCache.length) { try { usersCache = await api('/api/users?q='); } catch (e) {} }
+}
+function callDurationSeconds() { return callStartEpoch ? Math.round((Date.now() - callStartEpoch) / 1000) : 0; }
+function fmtTimer(sec) { return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+function startRing() { stopRing(); try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); ringInt = setInterval(() => { const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.05; o.start(); o.stop(ctx.currentTime + 0.4); }, 1200); } catch (e) {} }
+function stopRing() { if (ringInt) { clearInterval(ringInt); ringInt = null; } }
+function makePC() {
+  const peer = new RTCPeerConnection({ iceServers: iceServers() });
+  peer.onicecandidate = ev => { if (ev.candidate && activeCall) wsSend({ type: 'ice-candidate', callId: activeCall.callId, candidate: ev.candidate }); };
+  peer.ontrack = ev => { $('remoteVideo').srcObject = ev.streams[0]; };
+  return peer;
+}
+function showCallScreen(other, kind, status) {
+  $('callAvatar').innerHTML = avatarHtml(other);
+  $('callName').textContent = other.name || 'Pessoa';
+  $('callStatus').textContent = status;
+  $('callTimer').textContent = '00:00';
+  $('callView').classList.remove('hidden');
+  $('camBtn').style.display = kind === 'video' ? '' : 'none';
+  $('localVideo').style.display = kind === 'video' ? '' : 'none';
+  $('remoteVideo').style.display = kind === 'video' ? '' : 'none';
+}
+function startCallTimer() {
+  callStartEpoch = Date.now();
+  clearInterval(callTimerInt);
+  callTimerInt = setInterval(() => { $('callTimer').textContent = fmtTimer(callDurationSeconds()); }, 1000);
+}
+async function startCall(kind) {
+  if (activeCall) return alert('Já há uma ligação em andamento.');
+  await ensureUsersCache();
+  const other = otherUserOf(currentChat);
+  if (!other || !other.id) return alert('Ligação disponível só em conversa direta.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === 'video' ? true : false }); }
+  catch (e) { return alert('Não consegui acessar o microfone/câmera. A ligação precisa de HTTPS (o Render já dá) e da permissão do navegador. Verifique o cadeado ao lado do endereço.'); }
+  localStream = stream; $('localVideo').srcObject = stream;
+  pc = makePC();
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+  activeCall = { callId: null, kind, other, conversationId: currentChat.id, direction: 'out' };
+  showCallScreen(other, kind, 'Chamando…');
+  // O servidor responde com o callId? Não: o callId vem na oferta de volta.
+  // Enviamos a oferta e guardamos o offer pendente; o servidor cria o call
+  // e devolve o id dentro de 'call-offer-ack'. Para simplificar, o servidor
+  // envia 'call-created' ao chamador com o callId.
+  wsSend({ type: 'call-offer', to: other.id, conversationId: currentChat.id, kind, offer });
+  activeCall.pendingOffer = offer;
+}
+function wsSend(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+async function acceptCall() {
+  stopRing();
+  if (!pendingOffer) return;
+  const { callId, from, conversationId, kind, offer } = pendingOffer;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === 'video' ? true : false }); }
+  catch (e) { declineCall(); return alert('Não consegui acessar o microfone/câmera. Verifique a permissão do navegador.'); }
+  localStream = stream; $('localVideo').srcObject = stream;
+  pc = makePC();
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  await pc.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+  activeCall = { callId, kind, other: from, conversationId, direction: 'in' };
+  $('incomingCall').classList.add('hidden');
+  showCallScreen(from, kind, 'Conectando…');
+  wsSend({ type: 'call-answer', callId, answer });
+  pendingOffer = null;
+  startCallTimer();
+  $('callStatus').textContent = kind === 'video' ? 'Chamada de vídeo' : 'Ligação de voz';
+}
+function declineCall() {
+  stopRing();
+  if (pendingOffer) { wsSend({ type: 'call-decline', callId: pendingOffer.callId }); pendingOffer = null; }
+  $('incomingCall').classList.add('hidden');
+}
+function endCall() {
+  stopRing();
+  const dur = callDurationSeconds();
+  if (activeCall && activeCall.callId) wsSend({ type: 'call-end', callId: activeCall.callId, durationSeconds: dur });
+  else if (activeCall && activeCall.pendingOffer) { /* oferta ainda sem callId: nada a encerrar no servidor */ }
+  cleanupCall();
+  loadCalls(); if (currentChat) openChat(currentChat.id); else loadChats();
+}
+function cleanupCall() {
+  clearInterval(callTimerInt); callTimerInt = null; callStartEpoch = null;
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  $('remoteVideo').srcObject = null; $('localVideo').srcObject = null;
+  $('callView').classList.add('hidden');
+  activeCall = null;
+}
+function toggleMute() {
+  if (!localStream) return;
+  const track = localStream.getAudioTracks()[0]; if (!track) return;
+  track.enabled = !track.enabled;
+  $('muteBtn').classList.toggle('off', !track.enabled);
+  $('muteBtn').textContent = track.enabled ? '🎙️' : '🔇';
+}
+function toggleCamera() {
+  if (!localStream) return;
+  const track = localStream.getVideoTracks()[0]; if (!track) return;
+  track.enabled = !track.enabled;
+  $('camBtn').classList.toggle('off', !track.enabled);
+}
+async function toggleSpeaker() {
+  const btn = $('speakerBtn');
+  const on = !btn.classList.contains('off');
+  btn.classList.toggle('off', on);
+  try { if ($('remoteVideo').setSinkId) await $('remoteVideo').setSinkId(on ? '' : 'default'); } catch (e) {}
+  // Em muitos celulares o alto-falante é controlado pelo sistema; este botão
+  // alterna a saída quando o navegador permite.
+}
+async function loadCalls() {
+  try {
+    callHistory = await api('/api/calls');
+    $('callsList').innerHTML = callHistory.length ? callHistory.map(c => {
+      const missed = c.status === 'missed';
+      const icon = c.kind === 'video' ? '📹' : '📞';
+      const dir = c.direction === 'out' ? '↗' : '↙';
+      const dur = c.status === 'ended' ? ' · ' + fmtTimer(c.durationSeconds || 0) : '';
+      const label = missed ? 'Perdida' : (c.status === 'ended' ? 'Ligação' : 'Em andamento');
+      return `<div class="item" onclick="callBack('${c.other ? esc(c.other.username) : ''}')">
+        <div class="avatar">${c.other ? avatarHtml(c.other) : '?'}</div>
+        <div class="body"><div class="row"><span class="name ${missed ? 'missed' : ''}">${esc(c.other ? c.other.name : 'Pessoa')}</span><span class="time">${new Date(c.startedAt).toLocaleDateString('pt-BR')} ${timeFmt(c.startedAt)}</span></div>
+        <div class="row"><span class="prev">${icon} ${dir} ${label}${dur}</span><span>${icon}</span></div></div>
+      </div>`;
+    }).join('') : '<div class="empty">Nenhuma ligação ainda.<br>Abra uma conversa e toque em 📞 (voz) ou 📹 (vídeo) para ligar.</div>';
+  } catch (e) { $('callsList').innerHTML = '<div class="empty">Não foi possível carregar as ligações.</div>'; }
+}
+async function callBack(username) {
+  if (!username) return;
+  await ensureUsersCache();
+  const d = await api('/api/conversations', { method: 'POST', body: JSON.stringify({ type: 'direct', participantUsernames: [username] }) });
+  await loadChats(); openChat(d.conversation.id);
+  setTab('chats');
+}
+// Tempo real
+let ws;
+function connectWS() {
+  try {
+    ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
+    ws.onopen = () => wsSend({ type: 'auth', token });
+    ws.onmessage = async ev => {
+      const d = JSON.parse(ev.data);
+      if (d.type === 'message' && currentChat && d.message.conversationId === currentChat.id) { const msgs = await api('/api/messages?conversationId=' + currentChat.id); renderMessages(msgs); }
+      else if (d.type === 'message' || d.type === 'conversation') { loadChats(); }
+      else if (d.type === 'call-offer') {
+        // Ligação recebida — o servidor já criou o callId
+        pendingOffer = d;
+        $('incomingAvatar').innerHTML = avatarHtml(d.from);
+        $('incomingName').textContent = d.from.name || 'Pessoa';
+        $('incomingKind').textContent = d.kind === 'video' ? 'Chamada de vídeo' : 'Ligação de voz';
+        $('incomingCall').classList.remove('hidden');
+        startRing();
+      }
+      else if (d.type === 'call-answer' && activeCall && pc) {
+        await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+        $('callStatus').textContent = activeCall.kind === 'video' ? 'Chamada de vídeo' : 'Ligação de voz';
+        startCallTimer();
+      }
+      else if (d.type === 'call-created' && activeCall) { activeCall.callId = d.callId; }
+      else if (d.type === 'ice-candidate' && pc) { try { await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {} }
+      else if (d.type === 'call-decline') { stopRing(); alert('A pessoa recusou a ligação.'); cleanupCall(); loadCalls(); }
+      else if (d.type === 'call-busy') { stopRing(); alert('A pessoa está em outra ligação.'); cleanupCall(); }
+      else if (d.type === 'call-end') { stopRing(); const dur = callDurationSeconds(); cleanupCall(); loadCalls(); if (currentChat) { const msgs = await api('/api/messages?conversationId=' + currentChat.id); renderMessages(msgs); } }
+      else if (d.type === 'call-error') { alert(d.error || 'Erro na ligação.'); cleanupCall(); }
+    };
+  } catch (e) {}
+}
+// Início
+(async () => { if (token) { try { const d = await api('/api/me'); me = d.user; enter(); } catch (e) { show('authView'); } } else show('authView'); })();
+</script>
+</body>
+</html>

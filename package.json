@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2","ws":"^8.17.1"},"description":"TugaSender - app de mensagens estilo Telegram x WhatsApp, com servidor proprio","engines":{"node":">=18"},"main":"server.js","name":"tugasender","scripts":{"start":"node server.js"},"version":"1.0.0"}
