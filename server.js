@@ -30,7 +30,19 @@ const userByName = n => db.users.find(u => u.username.toLowerCase() === String(n
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Pasta com o app (index.html). No Render ela precisa estar no topo do
+// repositório, junto com server.js e package.json — senão o servidor sobe
+// sem a página e o site mostra "Cannot GET /".
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
+app.use(express.static(PUBLIC_DIR));
+if (!fs.existsSync(INDEX_FILE)) {
+  console.error('AVISO: public/index.html NÃO foi encontrado em', INDEX_FILE);
+  console.error('Arquivos em __dirname (' + __dirname + '):', fs.readdirSync(__dirname).join(', '));
+  console.error('No GitHub, server.js, package.json e a pasta public/ precisam estar no TOPO do repositório (não dentro de uma subpasta e não só como .zip).');
+} else {
+  console.log('Página encontrada:', INDEX_FILE);
+}
 
 function auth(req, res, next) {
   const token = req.headers['x-token'] || req.query.token || (req.body && req.body.token);
@@ -151,6 +163,21 @@ app.get('/api/calls', auth, (req, res) => {
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, users: db.users.length, conversations: db.conversations.length, messages: db.messages.length }));
+
+// --- Página do app ---
+// Rota explícita da página inicial (com caminho absoluto) e fallback para
+// qualquer rota que não seja /api: sem isso, se o express.static falhar
+// (ex.: pasta public/ fora do lugar no deploy), o Express responde
+// "Cannot GET /" em vez de abrir o app.
+app.get('/', (req, res) => {
+  if (fs.existsSync(INDEX_FILE)) return res.sendFile(INDEX_FILE);
+  res.status(500).send('TugaSender: public/index.html não encontrado no servidor. Verifique se a pasta public/ está no topo do repositório.');
+});
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  if (fs.existsSync(INDEX_FILE)) return res.sendFile(INDEX_FILE);
+  next();
+});
 
 // --- Tempo real + sinalização de chamadas (WebRTC) ---
 const server = http.createServer(app);
