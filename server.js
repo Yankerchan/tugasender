@@ -30,18 +30,27 @@ const userByName = n => db.users.find(u => u.username.toLowerCase() === String(n
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
-// Pasta com o app (index.html). No Render ela precisa estar no topo do
-// repositório, junto com server.js e package.json — senão o servidor sobe
-// sem a página e o site mostra "Cannot GET /".
+// Pasta com o app (index.html). Ordem de procura da página inicial:
+// 1) public/index.html (layout normal) e 2) index.html solto na raiz do
+// projeto (__dirname/index.html). O segundo caso é o que aconteceu no
+// deploy ae857fd: o usuário subiu o index.html solto na raiz do
+// repositório, sem a pasta public/, e o servidor respondia "Cannot GET /".
+// Aceitar os dois layouts evita que o site caia por causa disso.
+// Obs.: a raiz NÃO é servida como pasta estática inteira — só o
+// index.html, via rota explícita — para não expor server.js/package.json.
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
+const INDEX_CANDIDATES = [
+  path.join(PUBLIC_DIR, 'index.html'),
+  path.join(__dirname, 'index.html'),
+];
+const INDEX_FILE = INDEX_CANDIDATES.find(p => fs.existsSync(p)) || INDEX_CANDIDATES[0];
 app.use(express.static(PUBLIC_DIR));
-if (!fs.existsSync(INDEX_FILE)) {
-  console.error('AVISO: public/index.html NÃO foi encontrado em', INDEX_FILE);
-  console.error('Arquivos em __dirname (' + __dirname + '):', fs.readdirSync(__dirname).join(', '));
-  console.error('No GitHub, server.js, package.json e a pasta public/ precisam estar no TOPO do repositório (não dentro de uma subpasta e não só como .zip).');
+if (fs.existsSync(INDEX_FILE)) {
+  console.log('Página encontrada e em uso:', INDEX_FILE);
 } else {
-  console.log('Página encontrada:', INDEX_FILE);
+  console.error('AVISO: index.html NÃO foi encontrado nem em public/index.html nem na raiz do projeto:', INDEX_FILE);
+  console.error('Arquivos em __dirname (' + __dirname + '):', fs.readdirSync(__dirname).join(', '));
+  console.error('No GitHub, suba server.js e package.json na raiz do repositório e o index.html dentro da pasta public/ (ou solto na raiz, que esta versão também aceita).');
 }
 
 function auth(req, res, next) {
@@ -171,7 +180,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true, users: db.users.length
 // "Cannot GET /" em vez de abrir o app.
 app.get('/', (req, res) => {
   if (fs.existsSync(INDEX_FILE)) return res.sendFile(INDEX_FILE);
-  res.status(500).send('TugaSender: public/index.html não encontrado no servidor. Verifique se a pasta public/ está no topo do repositório.');
+  res.status(500).send('TugaSender: index.html não encontrado no servidor. Verifique se o index.html está dentro da pasta public/ ou solto na raiz do repositório.');
 });
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api')) return next();
